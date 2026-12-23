@@ -1,0 +1,74 @@
+# Prepaid churn: who is about to leave, and who should we phone?
+
+[![tests](https://github.com/Phemelocodemode/prepaid-churn-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/Phemelocodemode/prepaid-churn-pipeline/actions/workflows/tests.yml)
+
+A data pipeline for a made-up South African prepaid mobile network. Prepaid customers don't cancel, they just
+go quiet. The pipeline takes nine months of messy recharge and usage files (about 1.2 million rows), cleans them,
+scores every customer each month, and gives the call centre a list of 300 people to phone.
+
+**The data is synthetic.** `pipeline/generate.py` invents every customer, number and recharge. No real network or
+person is involved. Built with AI assistance (Claude Code).
+
+## The main finding
+
+Same number of calls for every method: 300 a month, August to October 2026.
+
+| How the 900 customers were chosen | Really leaving | Hit rate |
+|---|---|---|
+| Scorecard (usage, complaints, recharge habit, dropped calls) | 353 | 39% |
+| Biggest drop in usage | 296 | 33% |
+| Latest against their own recharge habit | 138 | 15% |
+| Phone anyone | 62 | 7% |
+| Longest since last recharge | 58 | 6% |
+
+"Phone whoever hasn't recharged for the longest" is no better than guessing. It mostly finds people who recharge once
+a month on payday and are perfectly happy. What gives a leaver away is using much less than **their own** normal.
+
+The points were set on June and July only. August to October were never used to design the scorecard, and it did
+about as well there (39%) as on the months it was built on (36%).
+
+All query results: [analysis/results.md](analysis/results.md)
+
+## How it works
+
+```
+daily CSV files -> bronze (as received) -> silver (cleaned, tested) -> gold (history, scores, call list) -> SQL analysis
+     Python              DuckDB                     dbt                          dbt
+```
+
+| Layer | What happens |
+|---|---|
+| Bronze | Each file is loaded once, all as text. Re-running loads only new files. |
+| Silver | Three phone number formats become one, MB and GB become MB, duplicates go, corrected usage replaces the first version. Unusable rows go to `rejected_recharges` with a reason. |
+| Gold | `customer_snapshots` (what we knew each month start), `churn_scores`, `method_performance` and `call_list`. |
+
+Three problems worth a look:
+
+- **A phone number is not a customer.** 368 numbers were given to someone new after the first owner left. Everything is
+  matched on number *and* date (`stg_number_owners`). Matching on number alone would mix up two people's history.
+- **Corrected data arrives late.** The network re-sends some days with new figures. `stg_usage` is an incremental model
+  that only works out the affected customer-days again. `pipeline/check_daily_load.py` proves that loading in two parts
+  gives exactly the same scores as loading everything at once.
+- **No peeking at the future.** Each month's score uses only earlier days. What happened next is used only to mark the score.
+
+"Left" means more than 30 days with no usage and no recharge, starting within 30 days of the score. The November list
+can't be marked yet, because that needs 60 days of later data.
+
+## Limits
+
+- I wrote the data generator and the scorecard, so the scores are better than they would be on real data. To make it less
+  easy, 30% of leavers give no warning at all, and loyal customers also go quiet for a while (trips, a second SIM, a broke month).
+- The scorecard finds who is leaving. It doesn't show that a phone call would make them stay: that needs a trial where
+  some customers on the list are deliberately not phoned.
+
+## Run it
+
+Tested with Python 3.13 on Windows.
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python run.py
+python pipeline/check_daily_load.py
+```

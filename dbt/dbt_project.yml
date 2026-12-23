@@ -1,0 +1,7 @@
+name: telco
+version: "1.0"
+profile: telco
+models:
+  telco:
+    silver: {+schema: silver, +materialized: table}
+    gold: {+schema: gold, +materialized: table}
