@@ -1,6 +1,7 @@
 # Prepaid churn: who is about to leave, and who should we phone?
 
 [![tests](https://github.com/Phemelocodemode/prepaid-churn-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/Phemelocodemode/prepaid-churn-pipeline/actions/workflows/tests.yml)
+[![airflow](https://github.com/Phemelocodemode/prepaid-churn-pipeline/actions/workflows/airflow.yml/badge.svg)](https://github.com/Phemelocodemode/prepaid-churn-pipeline/actions/workflows/airflow.yml)
 
 A data pipeline for a made-up South African prepaid mobile network. Prepaid customers don't cancel, they just
 go quiet. The pipeline takes nine months of messy recharge and usage files (about 1.2 million rows), cleans them,
@@ -54,6 +55,20 @@ Three problems worth a look:
 "Left" means more than 30 days with no usage and no recharge, starting within 30 days of the score. The November list
 can't be marked yet, because that needs 60 days of later data.
 
+## Every morning, with Airflow
+
+[`dags/prepaid_churn_daily.py`](dags/prepaid_churn_daily.py) runs at 05:00: wait for yesterday's two files, load them, check
+their size, clean and test, score every customer. Once the files of the 1st of the month are in, it also saves that month's call list.
+
+![Airflow: four good mornings, then a run that stopped on a nearly empty file](docs/airflow-runs.png)
+
+- **It stops on bad files.** Half a file loads without an error and would make thousands of people look like they went
+  quiet. `check_file_size` stops the run if a file is under half its normal size. The red run is a real catch: the
+  generator's last recharge file (30 November) has 5 rows instead of about 750.
+- **It catches up by itself.** If a file is late and a day fails, the next run loads both days.
+- **It's tested on real Airflow.** GitHub Actions starts Airflow, runs four mornings in a row, checks that the scores are
+  the same as loading everything at once, then checks that the bad file is stopped. It doesn't run on a server every day.
+
 ## Limits
 
 - I wrote the data generator and the scorecard, so the scores are better than they would be on real data. To make it less
@@ -72,3 +87,5 @@ pip install -r requirements.txt
 python run.py
 python pipeline/check_daily_load.py
 ```
+
+Airflow needs Linux, macOS or WSL, and its own environment: see [`airflow.yml`](.github/workflows/airflow.yml) for the exact steps.
