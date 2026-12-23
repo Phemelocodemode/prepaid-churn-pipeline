@@ -82,6 +82,30 @@ their size, clean and test, score every customer. Once the files of the 1st of t
 - **It's tested on real Airflow.** GitHub Actions starts Airflow, runs four mornings in a row, checks that the scores are
   the same as loading everything at once, then checks that the bad file is stopped. It doesn't run on a server every day.
 
+## The same pipeline on Snowflake
+
+The pipeline also runs on Snowflake, with the same dbt models. Only the loading step is different
+([`snowflake_version/`](snowflake_version)): the raw files go to a stage, and `COPY INTO` loads each one once.
+
+`compare.py` checks the result against the DuckDB version: all 25,563 customer scores, all 7,200 picks and the final
+call list of 300 are identical.
+
+- **Low cost:** the smallest warehouse, asleep after 60 seconds, with a hard stop at 20 credits.
+- **Safe access:** the pipeline has its own user and role, signs in with a key file instead of a password, and can only
+  use this one database.
+
+It ran on a free trial account, so there is no live version to visit. To run it on your own account, first create a key pair
+and fill in [`setup.sql`](snowflake_version/setup.sql), then set `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and `SNOWFLAKE_KEY_FILE`:
+
+```
+pip install -r requirements-snowflake.txt
+python snowflake_version/load.py
+cd dbt
+dbt build --target snowflake --profiles-dir .
+cd ..
+python snowflake_version/compare.py
+```
+
 ## Limits
 
 - I wrote the data generator and the scorecard, so the scores are better than they would be on real data. To make it less
