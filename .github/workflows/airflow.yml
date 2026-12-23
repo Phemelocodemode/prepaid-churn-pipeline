@@ -70,7 +70,11 @@ jobs:
 
       - name: A nearly empty file must stop the run (30 November has 5 recharges)
         run: |
-          airflow backfill create --dag-id prepaid_churn_daily --from-date 2026-12-01 --to-date 2026-12-01T12:00:00 --max-active-runs 1
+          for i in $(seq 12); do   # refused until Airflow has closed the first backfill
+            airflow backfill create --dag-id prepaid_churn_daily --from-date 2026-12-01 --to-date 2026-12-01T12:00:00 --max-active-runs 1 2> backfill.err && break
+            grep -q AlreadyRunningBackfill backfill.err || { cat backfill.err; exit 1; }
+            sleep 5
+          done
           .venv/bin/python .github/wait_for_runs.py 1 failed 2026-12-01
           airflow tasks states-for-dag-run prepaid_churn_daily "$(cat run_id.txt)" -o plain | tee states.txt
           grep -qE "check_file_size +failed" states.txt
@@ -84,12 +88,14 @@ jobs:
           npx -y playwright screenshot --viewport-size=1500,850 --wait-for-timeout=12000 \
             http://localhost:8080/dags/prepaid_churn_daily airflow.png
 
+      - name: Zip the logs (their names contain colons, which uploads don't allow)
+        if: always()
+        run: tar -czf airflow-logs.tar.gz airflow.log .airflow/logs
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: airflow-run
           path: |
             airflow.png
-            airflow.log
-            .airflow/logs/
-          include-hidden-files: true
+            airflow-logs.tar.gz
