@@ -6,3 +6,5 @@ logs/
 dbt/.user.yml
 __pycache__/
 .databricks/
+.venv-airflow/
+.airflow/
