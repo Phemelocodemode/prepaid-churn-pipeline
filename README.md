@@ -28,12 +28,14 @@ a month on payday and are perfectly happy. What gives a leaver away is using muc
 The points were set on June and July only. August to October were never used to design the scorecard, and it did
 about as well there (39%) as on the months it was built on (36%).
 
+![Power BI: who is leaving](docs/report-page-1.png)
+
 All query results: [analysis/results.md](analysis/results.md)
 
 ## How it works
 
 ```
-daily CSV files -> bronze (as received) -> silver (cleaned, tested) -> gold (history, scores, call list) -> SQL analysis
+daily CSV files -> bronze (as received) -> silver (cleaned, tested) -> gold (history, scores, call list) -> SQL analysis + Power BI
      Python              DuckDB                     dbt                          dbt
 ```
 
@@ -54,6 +56,17 @@ Three problems worth a look:
 
 "Left" means more than 30 days with no usage and no recharge, starting within 30 days of the score. The November list
 can't be marked yet, because that needs 60 days of later data.
+
+## The Power BI report
+
+Three pages: who is leaving, who to phone, and whether the list works. On the last one you choose how many calls the
+call centre makes, and every method is compared at that number. The drawn graphics are DAX measures, with no custom visuals.
+
+![Who to phone](docs/report-page-2.png)
+![Does the list work](docs/report-page-3.png)
+
+To open it, run the pipeline, then open `powerbi/PrepaidChurn.pbip` in Power BI Desktop. Under Transform data > Edit
+parameters, set `DataFolder` to the full path of this project's `data\powerbi` folder, then press Refresh.
 
 ## Every morning, with Airflow
 

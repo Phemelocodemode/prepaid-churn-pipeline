@@ -1,0 +1,5 @@
+expression DataFolder = "C:\prepaid-churn-pipeline\data\powerbi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 9dcd62d3-8428-5a63-8223-35e938a8c9ec
+
+	annotation PBI_ResultType = Text
+

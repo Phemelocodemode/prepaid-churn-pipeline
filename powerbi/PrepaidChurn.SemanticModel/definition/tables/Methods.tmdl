@@ -1,0 +1,26 @@
+table Methods
+	lineageTag: 309b054a-6c41-5fe0-adf6-ba70e14e27b9
+
+	column Method
+		dataType: string
+		lineageTag: 5aae9635-e05e-50a0-b59b-35bd74528300
+		summarizeBy: none
+		sourceColumn: Method
+		sortByColumn: 'Method order'
+
+	column 'Method order'
+		dataType: int64
+		isHidden
+		lineageTag: 49f38fa1-cfe9-5d04-8429-4fb1a9b66865
+		summarizeBy: none
+		sourceColumn: Method order
+
+	partition Methods = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Method = text, #"Method order" = Int64.Type],
+				        {{"Scorecard", 1}, {"Biggest drop in usage", 2}, {"Late against own habit", 3}, {"Phone anyone", 4}, {"Longest since recharge", 5}})
+				in
+				    Source
+

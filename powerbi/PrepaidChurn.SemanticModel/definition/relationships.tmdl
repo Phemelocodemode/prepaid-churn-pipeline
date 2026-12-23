@@ -1,0 +1,16 @@
+relationship Snapshots_Months
+	fromColumn: Snapshots.'Snapshot date'
+	toColumn: Months.'Month start'
+
+relationship Snapshots_Provinces
+	fromColumn: Snapshots.Province
+	toColumn: Provinces.Province
+
+relationship Fade_Provinces
+	fromColumn: Fade.Province
+	toColumn: Provinces.Province
+
+relationship CallList_Provinces
+	fromColumn: 'Call list'.Province
+	toColumn: Provinces.Province
+

@@ -1,0 +1,74 @@
+table Fade
+	lineageTag: 2bb396dc-00f2-5656-8dbe-18f3161ff5f7
+
+	/// Calls made in a week, compared with the same customers' normal week
+	measure 'Calls against normal' = DIVIDE(SUM(Fade[Calls]), SUM(Fade[Normal calls]))
+		formatString: 0%
+		lineageTag: f8f1140c-105e-54cf-9e8a-44d35a26c17b
+
+	measure 'Graphic: fade' =
+			VAR _left = CONCATENATEX(GENERATESERIES(1, 12),
+			    VAR _w = 13 - [Value]
+			    VAR _v = CALCULATE([Calls against normal], Fade[Outcome] = "Left", Fade[Weeks before] = _w)
+			    VAR _h = INT(MIN(_v, 1.25) * 104)
+			    RETURN "<rect x='" & (18 + ([Value] - 1) * 31) & "' y='" & (212 - _h) & "' width='23' height='" & _h & "' rx='4' fill='#FF6F61' fill-opacity='" & IF("Left" = "Left" && _w > 5, "0.55", "1") & "'><animate attributeName='height' from='0' to='" & _h & "' dur='0." & FORMAT(20 + [Value] * 6, "00") & "s'/><animate attributeName='y' from='212' to='" & (212 - _h) & "' dur='0." & FORMAT(20 + [Value] * 6, "00") & "s'/></rect>", "", [Value])
+			VAR _stay = CONCATENATEX(GENERATESERIES(1, 12),
+			    VAR _w = 13 - [Value]
+			    VAR _v = CALCULATE([Calls against normal], Fade[Outcome] = "Stayed", Fade[Weeks before] = _w)
+			    VAR _h = INT(MIN(_v, 1.25) * 104)
+			    RETURN "<rect x='" & (18 + ([Value] - 1) * 31) & "' y='" & (382 - _h) & "' width='23' height='" & _h & "' rx='4' fill='#4FB3BF' fill-opacity='" & IF("Stayed" = "Left" && _w > 5, "0.55", "1") & "'><animate attributeName='height' from='0' to='" & _h & "' dur='0." & FORMAT(20 + [Value] * 6, "00") & "s'/><animate attributeName='y' from='382' to='" & (382 - _h) & "' dur='0." & FORMAT(20 + [Value] * 6, "00") & "s'/></rect>", "", [Value])
+			VAR _l = CALCULATE([Calls against normal], Fade[Outcome] = "Left", Fade[Weeks before] = 1)
+			VAR _s = CALCULATE([Calls against normal], Fade[Outcome] = "Stayed", Fade[Weeks before] = 1)
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='462' viewBox='0 0 400 462'>" & "<text x='18' y='28' font-family='Segoe UI Semibold' font-size='15' fill='#F1F5F3'>The signal fades before they go</text>" & "<text x='18' y='48' font-family='Segoe UI' font-size='12' fill='#9DB0B3'>Calls a week against their own normal. All months together</text>" & "<text x='18' y='84' font-family='Segoe UI Semibold' font-size='13' fill='#FF6F61'>People who left</text>" & "<text x='382' y='84' text-anchor='end' font-family='Segoe UI' font-size='12' fill='#F1F5F3'>" & FORMAT(_l, "0%", "en-US") & " of normal in their last week" & "</text>" & _left & "<text x='18' y='254' font-family='Segoe UI Semibold' font-size='13' fill='#4FB3BF'>People who stayed</text>" & "<text x='382' y='254' text-anchor='end' font-family='Segoe UI' font-size='12' fill='#F1F5F3'>" & FORMAT(_s, "0%", "en-US") & " of normal" & "</text>" & _stay & "<text x='18' y='402' font-family='Segoe UI' font-size='11' fill='#9DB0B3'>12 weeks before</text>" & "<text x='382' y='402' text-anchor='end' font-family='Segoe UI' font-size='11' fill='#9DB0B3'>last week</text>" & "<text x='200' y='438' text-anchor='middle' font-family='Segoe UI' font-size='13' fill='#F1F5F3'>Nothing changes until about five weeks before the end.</text>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: 5ced46de-8f45-5583-999f-8948a8c7335b
+		dataCategory: ImageUrl
+
+	column Province
+		dataType: string
+		isHidden
+		lineageTag: 0797bcc7-0f47-56d4-b406-d884f8c96e93
+		summarizeBy: none
+		sourceColumn: province
+
+	column Outcome
+		dataType: string
+		lineageTag: 6c1b2433-3b73-557d-9544-120c62cb6a90
+		summarizeBy: none
+		sourceColumn: outcome
+
+	column 'Weeks before'
+		dataType: int64
+		lineageTag: 3e71dfe8-c493-5065-8801-17a372cfb028
+		summarizeBy: none
+		sourceColumn: weeks_before
+
+	column Customers
+		dataType: int64
+		lineageTag: aed8e398-e26a-553f-9025-91ceaec5e54e
+		summarizeBy: none
+		sourceColumn: customers
+
+	column Calls
+		dataType: double
+		isHidden
+		lineageTag: 403a511a-ff92-5f9a-9578-7aa132e7691d
+		summarizeBy: none
+		sourceColumn: calls
+
+	column 'Normal calls'
+		dataType: double
+		isHidden
+		lineageTag: f59d7e7b-e207-502f-b5bb-9e0325b464d5
+		summarizeBy: none
+		sourceColumn: normal_calls
+
+	partition Fade = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\fade.parquet"))
+				in
+				    Source
+

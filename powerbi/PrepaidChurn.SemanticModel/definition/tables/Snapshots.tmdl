@@ -1,0 +1,257 @@
+table Snapshots
+	lineageTag: a9077d73-64a5-575a-90e6-bf09e90619b8
+
+	/// One row per customer per month start
+	measure 'Customer months' = COUNTROWS(Snapshots)
+		formatString: #,0
+		lineageTag: 6292ab82-5b6d-5573-b91c-5d7507c1d582
+
+	/// Customers who went quiet for more than 30 days, starting within 30 days of the month start
+	measure Leaving = CALCULATE(COUNTROWS(Snapshots), Snapshots[Has left] = TRUE())
+		formatString: #,0
+		lineageTag: 70ab35f3-e223-5ced-9a8b-151e588965d5
+
+	measure 'Leaving %' = DIVIDE([Leaving], [Customer months])
+		formatString: 0.0%
+		lineageTag: f5a08f84-608d-50bc-aa0d-002fcbea07f7
+
+	measure 'Leaving per month' = DIVIDE([Leaving], DISTINCTCOUNT(Snapshots[Snapshot date]))
+		formatString: #,0
+		lineageTag: 675b5494-af61-58b2-8b2c-4465ad57a2e7
+
+	/// What the leavers usually recharge in a month
+	measure 'Rand leaving per month' = DIVIDE(CALCULATE(SUM(Snapshots[Rand a month]), Snapshots[Has left] = TRUE()), DISTINCTCOUNT(Snapshots[Snapshot date]))
+		formatString: "R"#,0
+		lineageTag: f1c7a3ff-ea0b-5ab3-9384-a2f388f362a0
+
+	measure 'Eastern Cape leaving %' = CALCULATE([Leaving %], Provinces[Province] = "Eastern Cape")
+		formatString: 0.0%
+		lineageTag: ea3de42e-1ce1-5119-9305-5e942dd22c42
+
+	measure 'Other provinces leaving %' = CALCULATE([Leaving %], Provinces[Province] <> "Eastern Cape")
+		formatString: 0.0%
+		lineageTag: 46288666-03be-5f5f-a8d0-9e05543e37a2
+
+	/// How many people the call centre phones each month: 300 unless the report user picks something else
+	measure 'Calls chosen' = SELECTEDVALUE('Calls'[Calls a month], 300)
+		formatString: #,0
+		lineageTag: 45657563-8dda-5f33-831d-48004dfa266a
+
+	/// Of the people a method would phone, how many were really leaving. Phone anyone = the average customer
+	measure 'Hit rate' =
+			VAR _n = [Calls chosen]
+			RETURN SWITCH(SELECTEDVALUE(Methods[Method], "Scorecard"),
+			    "Scorecard", DIVIDE(CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place scorecard] <= _n), Snapshots[Has left] = TRUE()), CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place scorecard] <= _n))),
+			    "Biggest drop in usage", DIVIDE(CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place usage] <= _n), Snapshots[Has left] = TRUE()), CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place usage] <= _n))),
+			    "Late against own habit", DIVIDE(CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place habit] <= _n), Snapshots[Has left] = TRUE()), CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place habit] <= _n))),
+			    "Longest since recharge", DIVIDE(CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place longest] <= _n), Snapshots[Has left] = TRUE()), CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place longest] <= _n))),
+			    [Leaving %])
+		formatString: 0.0%
+		lineageTag: 3bb9b4c1-1d58-503a-9c4b-1df5843a9ef0
+
+	/// August to October only: months the scorecard was not designed on
+	measure 'Hit rate, test months' = CALCULATE([Hit rate], Months[Period] = "Test")
+		formatString: 0.0%
+		lineageTag: 78e09f30-4c4f-5f7a-a7b7-f5500d625ac1
+
+	/// Of everyone leaving, how many the scorecard's list includes
+	measure 'Leavers found %' =
+			VAR _n = [Calls chosen]
+			RETURN DIVIDE(CALCULATE(COUNTROWS(Snapshots), KEEPFILTERS(Snapshots[Place scorecard] <= _n), Snapshots[Has left] = TRUE()), [Leaving])
+		formatString: 0.0%
+		lineageTag: 2424f430-c61d-5b43-a779-aac8e89f4f35
+
+	measure 'Leavers found %, test months' = CALCULATE([Leavers found %], Months[Period] = "Test")
+		formatString: 0.0%
+		lineageTag: 93d0ba31-e343-5385-817e-d3ba91475371
+
+	measure 'Graphic: headline' =
+			VAR _r = [Leaving %]
+			VAR _bars = CONCATENATEX(GENERATESERIES(1, 5), "<rect x='" & (276 + [Value] * 19) & "' y='" & (112 - [Value] * 15) & "' width='13' height='" & ([Value] * 15) & "' rx='3' fill='" & IF([Value] <= 2, "#FF6F61", "#35494F") & "'>" & IF([Value] > 2, "<animate attributeName='fill' values='#FFB43A;#FFB43A;#35494F' keyTimes='0;0." & (9 - [Value]) & ";1' dur='1.6s'/>", "") & "</rect>", "", [Value])
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='402' height='150' viewBox='0 0 402 150'>" & "<text x='18' y='44' font-family='Segoe UI Semibold' font-size='25' fill='#F1F5F3'>" & FORMAT([Leaving per month], "#,0", "en-US") & " customers leave" & "</text>" & "<text x='18' y='76' font-family='Segoe UI Semibold' font-size='25' fill='#F1F5F3'>a month, with <tspan fill='#FF6F61'>R" & FORMAT([Rand leaving per month] / 1000, "0", "en-US") & "k</tspan>.</text>" & "<text x='18' y='106' font-family='Segoe UI' font-size='13' fill='#9DB0B3'>They never cancel. They stop recharging,</text>" & "<text x='18' y='124' font-family='Segoe UI' font-size='13' fill='#9DB0B3'>" & FORMAT(_r, "0.0%", "en-US") & " of active customers each month." & "</text>" & _bars & "<text x='340' y='132' text-anchor='middle' font-family='Segoe UI' font-size='10' fill='#9DB0B3'>signal fading</text>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: 49338887-ecd0-5480-9a43-9d89d34b0c45
+		dataCategory: ImageUrl
+
+	measure 'Graphic: leaving share' =
+			VAR _sel = VALUES(Months[Month start])
+			VAR _t = ADDCOLUMNS(CALCULATETABLE(VALUES(Months[Month start]), ALL(Months)),
+			    "@v", VAR _d = Months[Month start] RETURN CALCULATE([Leaving %], ALL(Months), Months[Month start] = _d) + 0,
+			    "@i", DATEDIFF(DATE(2026, 6, 1), Months[Month start], MONTH))
+			VAR _max = MAXX(_t, [@v])
+			VAR _bars = CONCATENATEX(_t,
+			    VAR _h = INT(DIVIDE([@v], _max) * 58) + 2
+			    RETURN "<rect x='" & (122 + [@i] * 17) & "' y='" & (126 - _h) & "' width='12' height='" & _h & "' rx='2' fill='#FF6F61'" & IF(Months[Month start] IN _sel, "", " fill-opacity='0.3'") & "/>"
+			    & "<text x='" & (128 + [@i] * 17) & "' y='140' text-anchor='middle' font-family='Segoe UI' font-size='9' fill='#9DB0B3'>" & LEFT(FORMAT(Months[Month start], "MMM", "en-US"), 1) & "</text>", "", Months[Month start])
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'>" & "<text x='16' y='28' font-family='Segoe UI' font-size='13' fill='#9DB0B3'>Leaving each month</text>" & "<text x='16' y='80' font-family='Segoe UI Semibold' font-size='29' fill='#F1F5F3'>" & FORMAT([Leaving %], "0.0%", "en-US") & "</text>" & "<text x='16' y='104' font-family='Segoe UI' font-size='11' fill='#9DB0B3'>by month</text>" & _bars & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: 1278c173-2e28-5d91-98ff-221d5bcee64c
+		dataCategory: ImageUrl
+
+	measure 'Graphic: rand leaving' =
+			VAR _sel = VALUES(Months[Month start])
+			VAR _t = ADDCOLUMNS(CALCULATETABLE(VALUES(Months[Month start]), ALL(Months)),
+			    "@v", VAR _d = Months[Month start] RETURN CALCULATE([Rand leaving per month], ALL(Months), Months[Month start] = _d) + 0,
+			    "@i", DATEDIFF(DATE(2026, 6, 1), Months[Month start], MONTH))
+			VAR _max = MAXX(_t, [@v])
+			VAR _bars = CONCATENATEX(_t,
+			    VAR _h = INT(DIVIDE([@v], _max) * 58) + 2
+			    RETURN "<rect x='" & (122 + [@i] * 17) & "' y='" & (126 - _h) & "' width='12' height='" & _h & "' rx='2' fill='#FF6F61'" & IF(Months[Month start] IN _sel, "", " fill-opacity='0.3'") & "/>"
+			    & "<text x='" & (128 + [@i] * 17) & "' y='140' text-anchor='middle' font-family='Segoe UI' font-size='9' fill='#9DB0B3'>" & LEFT(FORMAT(Months[Month start], "MMM", "en-US"), 1) & "</text>", "", Months[Month start])
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'>" & "<text x='16' y='28' font-family='Segoe UI' font-size='13' fill='#9DB0B3'>Recharges they take</text>" & "<text x='16' y='80' font-family='Segoe UI Semibold' font-size='34' fill='#F1F5F3'>" & "R" & FORMAT([Rand leaving per month] / 1000, "0", "en-US") & "k" & "</text>" & "<text x='16' y='104' font-family='Segoe UI' font-size='11' fill='#9DB0B3'>by month</text>" & _bars & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: 69740f66-3d9c-5a20-9201-67841898b51b
+		dataCategory: ImageUrl
+
+	measure 'Graphic: found' =
+			VAR _sel = VALUES(Months[Month start])
+			VAR _t = ADDCOLUMNS(CALCULATETABLE(VALUES(Months[Month start]), ALL(Months)),
+			    "@v", VAR _d = Months[Month start] RETURN CALCULATE([Leavers found %], ALL(Months), Months[Month start] = _d) + 0,
+			    "@i", DATEDIFF(DATE(2026, 6, 1), Months[Month start], MONTH))
+			VAR _max = MAXX(_t, [@v])
+			VAR _bars = CONCATENATEX(_t,
+			    VAR _h = INT(DIVIDE([@v], _max) * 58) + 2
+			    RETURN "<rect x='" & (122 + [@i] * 17) & "' y='" & (126 - _h) & "' width='12' height='" & _h & "' rx='2' fill='#FFB43A'" & IF(Months[Month start] IN _sel, "", " fill-opacity='0.3'") & "/>"
+			    & "<text x='" & (128 + [@i] * 17) & "' y='140' text-anchor='middle' font-family='Segoe UI' font-size='9' fill='#9DB0B3'>" & LEFT(FORMAT(Months[Month start], "MMM", "en-US"), 1) & "</text>", "", Months[Month start])
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'>" & "<text x='16' y='28' font-family='Segoe UI' font-size='13' fill='#9DB0B3'>Found by 300 calls</text>" & "<text x='16' y='80' font-family='Segoe UI Semibold' font-size='34' fill='#F1F5F3'>" & FORMAT(CALCULATE([Leavers found %], ALL('Calls')), "0%", "en-US") & "</text>" & "<text x='16' y='104' font-family='Segoe UI' font-size='11' fill='#9DB0B3'>by month</text>" & _bars & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: e80fb415-f3c5-5ff8-89ef-43a167a5425f
+		dataCategory: ImageUrl
+
+	measure 'Graphic: province map' =
+			VAR _grid = DATATABLE("p", STRING, "c", STRING, "x", INTEGER, "y", INTEGER, {
+			    {"Limpopo", "LP", 2, 0}, {"North West", "NW", 1, 1}, {"Gauteng", "GP", 2, 1}, {"Mpumalanga", "MP", 3, 1}, {"Northern Cape", "NC", 0, 2},
+			    {"Free State", "FS", 1, 2}, {"KwaZulu-Natal", "KZN", 2, 2}, {"Western Cape", "WC", 0, 3}, {"Eastern Cape", "EC", 1, 3}})
+			VAR _sel = VALUES(Provinces[Province])
+			VAR _t = ADDCOLUMNS(_grid, "@v", VAR _p = [p] RETURN CALCULATE([Leaving %], ALL(Provinces), Provinces[Province] = _p) + 0)
+			VAR _max = MAXX(_t, [@v])
+			VAR _top = MAXX(TOPN(1, _t, [@v], DESC, [p], ASC), [p])
+			VAR _all = CALCULATE([Leaving %], ALL(Provinces))
+			VAR _tiles = CONCATENATEX(_t, "<g transform='translate(" & (18 + [x] * 75) & "," & (76 + [y] * 78) & ")'" & IF([p] IN _sel, "", " opacity='0.35'") & "><rect width='69' height='72' rx='8' fill='#1D2C31'/><rect width='69' height='72' rx='8' fill='#E0493B' fill-opacity='0." & FORMAT(MIN(90, INT(DIVIDE([@v], _max) ^ 2 * 85) + 3), "00") & "'/><text x='34' y='34' text-anchor='middle' font-family='Segoe UI Semibold' font-size='17' fill='#F1F5F3'>" & [c] & "</text><text x='34' y='54' text-anchor='middle' font-family='Segoe UI' font-size='12' fill='#F1F5F3'>" & FORMAT([@v], "0.0%", "en-US") & "</text></g>", "")
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='330' height='462' viewBox='0 0 330 462'>" & "<text x='16' y='28' font-family='Segoe UI Semibold' font-size='15' fill='#F1F5F3'>Where they leave</text>" & "<text x='16' y='48' font-family='Segoe UI' font-size='12' fill='#9DB0B3'>Share of customers leaving in a month</text>" & _tiles & "<text x='165' y='420' text-anchor='middle' font-family='Segoe UI' font-size='13' fill='#F1F5F3'>" & _top & " loses the most: " & FORMAT(_max, "0.0%", "en-US") & "</text>" & "<text x='165' y='438' text-anchor='middle' font-family='Segoe UI' font-size='13' fill='#F1F5F3'>" & "The whole country: " & FORMAT(_all, "0.0%", "en-US") & "</text>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: 918be9f3-6519-50aa-a761-916b6f9a3b8f
+		dataCategory: ImageUrl
+
+	measure 'Graphic: proof headline' =
+			VAR _a = CALCULATE([Hit rate, test months], ALL(Methods), Methods[Method] = "Scorecard")
+			VAR _b = CALCULATE([Leaving %], Months[Period] = "Test")
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1098' height='64' viewBox='0 0 1098 64'>" & "<text x='16' y='28' font-family='Segoe UI Semibold' font-size='20' fill='#F1F5F3'>Of every 100 people we phone, <tspan fill='#FFB43A'>" & FORMAT(_a * 100, "0", "en-US") & "</tspan> were really leaving. Phoning at random finds " & FORMAT(_b * 100, "0", "en-US") & ".</text>" & "<text x='16' y='50' font-family='Segoe UI' font-size='13' fill='#9DB0B3'>" & "With " & FORMAT([Calls chosen], "#,0", "en-US") & " calls a month, August to October 2026. The scorecard was designed on June and July only, so these months are a fair test." & "</text>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: 33e33895-695e-5ddf-b963-6df8f8709581
+		dataCategory: ImageUrl
+
+	measure 'Graphic: hundred people' =
+			VAR _t = ADDCOLUMNS(ALL(Methods), "@v", VAR _m = Methods[Method] RETURN CALCULATE([Hit rate, test months], ALL(Methods), Methods[Method] = _m) + 0)
+			VAR _best = MAXX(_t, [@v])
+			VAR _groups = CONCATENATEX(_t,
+			    VAR _hits = ROUND([@v] * 100, 0)
+			    VAR _colour = IF(Methods[Method] = "Scorecard", "#FFB43A", "#4FB3BF")
+			    RETURN "<g transform='translate(" & (26 + (Methods[Method order] - 1) * 215) & ",72)'>"
+			    & "<text x='0' y='0' font-family='Segoe UI Semibold' font-size='13' fill='#F1F5F3'>" & Methods[Method] & "</text>"
+			    & "<text x='134' y='88' font-family='Segoe UI Semibold' font-size='30' fill='" & _colour & "'>" & _hits & "</text><text x='134' y='106' font-family='Segoe UI' font-size='11' fill='#9DB0B3'>of 100</text>"
+			    & CONCATENATEX(GENERATESERIES(0, 99), "<circle cx='" & (6 + MOD([Value], 10) * 12) & "' cy='" & (24 + INT([Value] / 10) * 14) & "' r='4.5' fill='" & IF([Value] < _hits, _colour, "#2B3D43") & "'/>", "", [Value]) & "</g>", "", Methods[Method order])
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1098' height='252' viewBox='0 0 1098 252'>" & "<text x='16' y='28' font-family='Segoe UI Semibold' font-size='15' fill='#F1F5F3'>100 people phoned, five ways of choosing them</text>" & "<text x='1082' y='28' text-anchor='end' font-family='Segoe UI' font-size='12' fill='#9DB0B3'>Each dot is a person. Coloured dots were really leaving</text>" & _groups & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: d90e9bee-8654-5b6f-bbab-78049a17bb68
+		dataCategory: ImageUrl
+
+	column 'Snapshot date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 316f0dcc-120d-59d6-bb98-82c54cfded63
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Customer ID'
+		dataType: string
+		lineageTag: a61a2746-13ef-58e1-8d7a-fe18794c8f81
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column Province
+		dataType: string
+		isHidden
+		lineageTag: 0c54ab70-4fd4-57a1-9d04-dd31e33760e4
+		summarizeBy: none
+		sourceColumn: province
+
+	column 'Rand a month'
+		dataType: double
+		formatString: "R"#,0
+		lineageTag: 13d5fc90-048f-5d22-9871-e2c1ecc1e7de
+		summarizeBy: none
+		sourceColumn: rand_a_month
+
+	column Score
+		dataType: int64
+		lineageTag: 6cecee4a-9426-5bdb-a434-9da6c118883d
+		summarizeBy: none
+		sourceColumn: score
+
+	column 'Has left'
+		dataType: boolean
+		lineageTag: 29e03d78-7ef8-5853-87cd-9df635079773
+		summarizeBy: none
+		sourceColumn: has_left
+
+	column 'Score band'
+		dataType: string
+		lineageTag: 40d97001-6fa6-59fd-a4c2-9318d02c26bf
+		summarizeBy: none
+		sourceColumn: score_band
+		sortByColumn: 'Band order'
+
+	column 'Band order'
+		dataType: int64
+		isHidden
+		lineageTag: e2c8c285-ec18-501e-a4d0-b01f9340cb69
+		summarizeBy: none
+		sourceColumn: band_order
+
+	column 'Place scorecard'
+		dataType: int64
+		isHidden
+		lineageTag: 2f06732c-826f-5c3c-bfe0-33765a421c2b
+		summarizeBy: none
+		sourceColumn: place_scorecard
+
+	column 'Place usage'
+		dataType: int64
+		isHidden
+		lineageTag: e8586d4d-89e3-5e63-b770-a4914c17e7d8
+		summarizeBy: none
+		sourceColumn: place_usage
+
+	column 'Place habit'
+		dataType: int64
+		isHidden
+		lineageTag: 8dbda56e-6a4f-5498-a0ba-a2c54da72686
+		summarizeBy: none
+		sourceColumn: place_habit
+
+	column 'Place longest'
+		dataType: int64
+		isHidden
+		lineageTag: fdae6051-e06d-5228-9fae-3aa37a32ba76
+		summarizeBy: none
+		sourceColumn: place_longest
+
+	partition Snapshots = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\snapshots.parquet"))
+				in
+				    Source
+
