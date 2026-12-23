@@ -1,0 +1,7 @@
+telco:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('TELCO_DB', '../data/telco.duckdb') }}"
+      threads: 4

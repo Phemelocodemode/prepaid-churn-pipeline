@@ -1,0 +1,5 @@
+version: 2
+sources:
+  - name: bronze
+    schema: bronze
+    tables: [{name: recharges}, {name: usage}, {name: loaded_files}, {name: customers}, {name: number_assignments}, {name: complaints}, {name: manifest}]

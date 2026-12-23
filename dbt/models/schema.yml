@@ -1,0 +1,23 @@
+version: 2
+models:
+  - name: stg_recharges
+    columns:
+      - {name: recharge_id, data_tests: [unique, not_null]}
+      - {name: amount, data_tests: [not_null]}
+      - name: status
+        data_tests: [{accepted_values: {arguments: {values: [SUCCESS, FAILED]}}}]
+      - name: customer_id
+        data_tests: [{relationships: {arguments: {to: ref('stg_customers'), field: customer_id}}}]
+  - name: stg_customers
+    columns: [{name: customer_id, data_tests: [unique, not_null]}]
+  - name: stg_usage
+    columns:
+      - {name: usage_key, data_tests: [unique, not_null]}
+      - {name: data_mb, data_tests: [not_null]}
+  - name: churn_scores
+    columns:
+      - {name: customer_id, data_tests: [not_null]}
+      - {name: score, data_tests: [not_null]}
+      - {name: usage_ratio, data_tests: [not_null]}
+  - name: call_list
+    columns: [{name: customer_id, data_tests: [unique, not_null]}]
