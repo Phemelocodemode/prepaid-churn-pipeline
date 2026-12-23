@@ -5,3 +5,13 @@ telco:
       type: duckdb
       path: "{{ env_var('TELCO_DB', '../data/telco.duckdb') }}"
       threads: 4
+    snowflake:   # dbt build --target snowflake. Signs in with a key file, never a password.
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_KEY_FILE') }}"
+      role: TELCO_PIPELINE
+      warehouse: TELCO_WH
+      database: TELCO
+      schema: silver
+      threads: 4

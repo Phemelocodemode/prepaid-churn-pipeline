@@ -2,15 +2,16 @@
 -- The points were set on the June and July 2026 snapshots only. August onwards is the fair test.
 with ratios as (
     select *,
-           days_since_recharge / greatest(coalesce(usual_gap, 10), 2) as recharge_lateness,   -- 1 = on time, 2 = twice their usual gap
-           -- last two weeks compared with their own normal: 1 = same as always, 0.5 = half
-           least(calls_14 / 14.0 / nullif(1.0 * calls_before / nullif(days_before, 0), 0), 2) as calls_ratio,
-           least(active_days_14 / 14.0 / nullif(1.0 * active_days_before / nullif(days_before, 0), 0), 2) as days_ratio,
-           case when mb_before > 0 then least(mb_14 / 14.0 / nullif(1.0 * mb_before / nullif(days_before, 0), 0), 2) end as data_ratio
+           cast(days_since_recharge as double) / greatest(coalesce(usual_gap, 10), 2) as recharge_lateness,   -- 1 = on time, 2 = twice their usual gap
+           -- last two weeks compared with their own normal: 1 = same as always, 0.5 = half, never more than 2.
+           -- No normal to compare with counts as 2 (not using less).
+           least(coalesce(cast(calls_14 as double) / 14 / nullif(cast(calls_before as double) / nullif(days_before, 0), 0), 2), 2) as calls_ratio,
+           least(coalesce(cast(active_days_14 as double) / 14 / nullif(cast(active_days_before as double) / nullif(days_before, 0), 0), 2), 2) as days_ratio,
+           case when mb_before > 0 then least(coalesce(cast(mb_14 as double) / 14 / nullif(cast(mb_before as double) / nullif(days_before, 0), 0), 2), 2) end as data_ratio
     from {{ ref('customer_snapshots') }}
 ),
 usage as (
-    select *, (coalesce(calls_ratio, 1) + coalesce(days_ratio, 1) + coalesce(data_ratio, 0))
+    select *, (calls_ratio + days_ratio + coalesce(data_ratio, 0))
               / (case when data_ratio is null then 2 else 3 end) as usage_ratio
     from ratios
 ),

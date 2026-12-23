@@ -48,9 +48,9 @@ known as (
            u.active_days_14, u.calls_14, u.mb_14, u.calls_before, u.mb_before, u.active_days_before,
            -- days between their first use (at most 90 days back) and two weeks ago
            greatest(u.snapshot_date - u.first_used - 14, 0) as days_before,
-           case when u.calls_30 > 0 then 1.0 * u.dropped_30 / u.calls_30 else 0 end as dropped_rate,
+           case when u.calls_30 > 0 then cast(u.dropped_30 as double) / u.calls_30 else 0 end as dropped_rate,
            coalesce(k.complaints, 0) as complaints_30,
-           coalesce(r.rand_90, 0) * 30.0 / greatest(least(u.snapshot_date - r.first_recharge, 90), 30) as rand_a_month,
+           cast(coalesce(r.rand_90, 0) as double) * 30 / greatest(least(u.snapshot_date - r.first_recharge, 90), 30) as rand_a_month,
            u.last_used
     from usage_90 u
     join {{ ref('stg_customers') }} c using (customer_id)
