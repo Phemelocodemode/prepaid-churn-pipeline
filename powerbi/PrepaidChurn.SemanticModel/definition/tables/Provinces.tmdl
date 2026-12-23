@@ -1,0 +1,18 @@
+table Provinces
+	lineageTag: cc61c0b0-12de-56ad-9a6e-33ad10971a9e
+
+	column Province
+		dataType: string
+		isKey
+		lineageTag: 01757ec1-9813-531d-9b4e-d46c35dc811d
+		summarizeBy: none
+		sourceColumn: province
+
+	partition Provinces = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\provinces.parquet"))
+				in
+				    Source
+

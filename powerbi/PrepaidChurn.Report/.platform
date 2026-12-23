@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "PrepaidChurn"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f88631dd-3024-52e3-b3d1-d65f070c4a08"
+  }
+}

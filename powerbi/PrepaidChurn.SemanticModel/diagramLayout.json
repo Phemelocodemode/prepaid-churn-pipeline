@@ -1,0 +1,113 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 836.10203145005755,
+            "y": -50
+          },
+          "nodeIndex": "Call list",
+          "nodeLineageTag": "518df839-d68d-5559-aaa6-7b057e441dcf",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1134.2170149155381,
+            "y": 379.04543767958683
+          },
+          "nodeIndex": "Calls",
+          "nodeLineageTag": "28da6729-b751-56cd-8d37-1970e2d2ee45",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 900.21701491553813,
+            "y": 303.67417625141059
+          },
+          "nodeIndex": "Fade",
+          "nodeLineageTag": "2bb396dc-00f2-5656-8dbe-18f3161ff5f7",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1418.2170149155381,
+            "y": 367.04543767958683
+          },
+          "nodeIndex": "Methods",
+          "nodeLineageTag": "309b054a-6c41-5fe0-adf6-ba70e14e27b9",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 551.539461906986,
+            "y": 165.38458103259336
+          },
+          "nodeIndex": "Months",
+          "nodeLineageTag": "914693df-bbf6-50ef-94a1-cdd7cbd4bad5",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 265.89516337925818,
+            "y": 357.34558526545521
+          },
+          "nodeIndex": "Provinces",
+          "nodeLineageTag": "cc61c0b0-12de-56ad-9a6e-33ad10971a9e",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 512.09087535917365
+          },
+          "nodeIndex": "Snapshots",
+          "nodeLineageTag": "a9077d73-64a5-575a-90e6-bf09e90619b8",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

@@ -1,0 +1,18 @@
+table Calls
+	lineageTag: 28da6729-b751-56cd-8d37-1970e2d2ee45
+
+	column 'Calls a month'
+		dataType: int64
+		formatString: #,0
+		lineageTag: bbf969d3-83b2-562e-95a7-49c96e015903
+		summarizeBy: none
+		sourceColumn: Calls a month
+
+	partition Calls = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [#"Calls a month" = Int64.Type], {{100}, {200}, {300}, {500}, {800}, {1200}})
+				in
+				    Source
+

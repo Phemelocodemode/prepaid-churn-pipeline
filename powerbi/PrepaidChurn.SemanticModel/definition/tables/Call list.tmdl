@@ -1,0 +1,75 @@
+table 'Call list'
+	lineageTag: 518df839-d68d-5559-aaa6-7b057e441dcf
+
+	measure 'People to phone' = COUNTROWS('Call list')
+		formatString: #,0
+		lineageTag: 9a54e608-e3f3-57ff-b1ba-7f3d7a3dface
+
+	/// What the people on the list usually recharge in a month
+	measure 'Rand at stake' = SUM('Call list'[Rand a month])
+		formatString: "R"#,0
+		lineageTag: 311a1078-dcb0-5bf8-8c93-4211f93972ba
+
+	measure 'Graphic: list headline' =
+			VAR _top = TOPN(1, ADDCOLUMNS(VALUES('Call list'[Main reason]), "@n", [People to phone]), [@n], DESC, 'Call list'[Main reason], ASC)
+			VAR _share = DIVIDE(MAXX(_top, [@n]), [People to phone]) + 0
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1098' height='64' viewBox='0 0 1098 64'>" & "<text x='16' y='28' font-family='Segoe UI Semibold' font-size='20' fill='#F1F5F3'>" & FORMAT([People to phone], "#,0", "en-US") & " people to phone in November, worth <tspan fill='#FFB43A'>R" & FORMAT([Rand at stake], "#,0", "en-US") & "</tspan> a month in recharges.</text>" & "<text x='16' y='50' font-family='Segoe UI' font-size='13' fill='#9DB0B3'>" & "Most common reason: " & LOWER(MAXX(_top, 'Call list'[Main reason])) & " (" & FORMAT(_share, "0%", "en-US") & "). Highest spenders are at the top of the list." & "</text>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23")
+		displayFolder: Graphics
+		lineageTag: 7193e7fb-b7ca-53dd-b136-524a8c744270
+		dataCategory: ImageUrl
+
+	measure 'Graphic: signal' =
+			VAR _s = MAX('Call list'[Score])
+			VAR _on = SWITCH(TRUE(), _s >= 50, 1, _s >= 40, 2, _s >= 25, 3, 4)
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='30' viewBox='0 0 96 30'>" & CONCATENATEX(GENERATESERIES(1, 5), "<rect x='" & (4 + ([Value] - 1) * 9) & "' y='" & (26 - [Value] * 4) & "' width='6' height='" & ([Value] * 4) & "' rx='1.5' fill='" & IF([Value] <= _on, IF(_on = 1, "#FF6F61", IF(_on = 2, "#FFB43A", "#4FB3BF")), "#35494F") & "'/>", "", [Value]) & "<text x='58' y='21' font-family='Segoe UI' font-size='14' fill='#F1F5F3'>" & _s & "</text>" & "</svg>"
+			RETURN IF(HASONEVALUE('Call list'[Customer ID]), "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(_svg, "%", "%25"), "#", "%23"))
+		displayFolder: Graphics
+		lineageTag: f66f7f8a-4f9d-5ddd-811e-bba986e16ad3
+		dataCategory: ImageUrl
+
+	column 'Customer ID'
+		dataType: string
+		lineageTag: 6006675a-45df-50cd-aea1-a582f14755a9
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column Province
+		dataType: string
+		lineageTag: e691a486-4a9f-5843-93dc-10a5685f4d8c
+		summarizeBy: none
+		sourceColumn: province
+
+	column 'Rand a month'
+		dataType: double
+		formatString: "R"#,0
+		lineageTag: 28d1246c-3928-5c24-9fe4-e3e664908090
+		summarizeBy: none
+		sourceColumn: rand_a_month
+
+	column Score
+		dataType: int64
+		lineageTag: e56890ca-1756-5615-a636-200f5333bcaa
+		summarizeBy: none
+		sourceColumn: score
+
+	column Reason
+		dataType: string
+		lineageTag: 53d69bee-f123-5179-b4f9-b9c096ac7482
+		summarizeBy: none
+		sourceColumn: reason
+
+	column 'Main reason'
+		dataType: string
+		lineageTag: 3bba35d2-b1ba-5323-b768-c9145bec2e55
+		summarizeBy: none
+		sourceColumn: main_reason
+
+	partition 'Call list' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents(DataFolder & "\call_list.parquet"))
+				in
+				    Source
+
