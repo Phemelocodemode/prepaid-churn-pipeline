@@ -1,0 +1,4 @@
+# Installed in its own environment, never together with requirements.txt (Airflow and dbt pin different versions):
+#   pip install -r requirements-airflow.txt -c https://raw.githubusercontent.com/apache/airflow/constraints-3.4.1/constraints-3.13.txt
+apache-airflow==3.4.1
+apache-airflow-providers-standard

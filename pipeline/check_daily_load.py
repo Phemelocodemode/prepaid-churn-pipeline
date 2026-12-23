@@ -1,5 +1,9 @@
 """Proof that daily runs are safe: load up to a cut-off day, build, load the rest, build again,
-and compare with the database that was loaded all at once. Run `python run.py` first."""
+and compare with the database that was loaded all at once. Run `python run.py` first.
+
+python pipeline/check_daily_load.py --airflow-until 2026-11-03   compares the database Airflow built day by day
+                                                                 with one loaded in a single go up to that day"""
+import argparse
 import os
 import subprocess
 import sys
@@ -8,7 +12,8 @@ from pathlib import Path
 import duckdb
 
 ROOT = Path(__file__).resolve().parent.parent
-FULL, DAILY = ROOT / "data" / "telco.duckdb", ROOT / "data" / "daily_check.duckdb"
+FULL = Path(os.environ.get("TELCO_DB", ROOT / "data" / "telco.duckdb"))
+DAILY = ROOT / "data" / "daily_check.duckdb"
 DBT = "from dbt.cli.main import cli; cli()"
 SAME = ["silver.stg_recharges", "gold.fct_usage_daily", "gold.churn_scores", "gold.call_list"]
 
@@ -18,10 +23,16 @@ def run(*args, cwd=ROOT):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--airflow-until", metavar="DAY")
+    day = ap.parse_args().airflow_until
     DAILY.unlink(missing_ok=True)
-    run("pipeline/ingest.py", "--until", "2026-10-16")
-    run("-c", DBT, "run", "--profiles-dir", ".", "--quiet", "--select", "+stg_usage", cwd=ROOT / "dbt")
-    run("pipeline/ingest.py")
+    if day:
+        run("pipeline/ingest.py", "--until", day)
+    else:
+        run("pipeline/ingest.py", "--until", "2026-10-16")
+        run("-c", DBT, "run", "--profiles-dir", ".", "--quiet", "--select", "+stg_usage", cwd=ROOT / "dbt")
+        run("pipeline/ingest.py")
     run("-c", DBT, "run", "--profiles-dir", ".", "--quiet", cwd=ROOT / "dbt")
     con = duckdb.connect()
     con.execute(f"attach '{FULL.as_posix()}' as a (read_only); attach '{DAILY.as_posix()}' as b (read_only)")
