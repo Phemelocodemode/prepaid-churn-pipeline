@@ -8,7 +8,7 @@ go quiet. The pipeline takes nine months of messy recharge and usage files (abou
 scores every customer each month, and gives the call centre a list of 300 people to phone.
 
 **The data is synthetic.** `pipeline/generate.py` invents every customer, number and recharge. No real network or
-person is involved. Built with AI assistance (Claude Code).
+person is involved.
 
 ## The main finding
 
